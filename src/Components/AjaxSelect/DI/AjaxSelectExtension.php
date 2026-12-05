@@ -15,6 +15,7 @@ class AjaxSelectExtension extends \Nette\DI\CompilerExtension {
 
 	const AJAX_SERVICE_NAME = 'ajax';
 	const ENTITY_POOL_SERVICE_NAME = 'entityPool';
+	const OPTIONS_SIGNER_SERVICE_NAME = 'optionsSigner';
 
 	const CONFIG_OR_BY_ID_FILTER = 'orByIdFilter';
 
@@ -35,6 +36,9 @@ class AjaxSelectExtension extends \Nette\DI\CompilerExtension {
 		// register entity pool service
 		$builder->addDefinition($this->prefix(static::ENTITY_POOL_SERVICE_NAME))
 			->setClass(AjaxSelect\Services\EntityPoolService::class);
+
+		$builder->addDefinition($this->prefix(static::OPTIONS_SIGNER_SERVICE_NAME))
+			->setClass(AjaxSelect\Services\OptionsSigner::class);
 
 		// register ajax service
 		$builder->addDefinition($this->prefix(static::AJAX_SERVICE_NAME))

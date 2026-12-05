@@ -18,8 +18,11 @@ class AjaxService {
 	/** @var AjaxSelect\Services\EntityPoolService */
 	protected $entityPoolService;
 
-	public function __construct(AjaxSelect\Services\EntityPoolService $entityPoolService) {
+	protected AjaxSelect\Services\OptionsSigner $optionsSigner;
+
+	public function __construct(AjaxSelect\Services\EntityPoolService $entityPoolService, AjaxSelect\Services\OptionsSigner $optionsSigner) {
 		$this->entityPoolService = $entityPoolService;
+		$this->optionsSigner = $optionsSigner;
 	}
 
 	public function addEntityFactory($entityName, $entityFactory) {
@@ -59,6 +62,7 @@ class AjaxService {
 
 		// set config
 		$entity->setConfig($this->config);
+		$entity->setOptionsSigner($this->optionsSigner);
 
 
 		if ($clientControl) {

@@ -14,6 +14,9 @@ abstract class AbstractEntity
 	const DATA_ATTRIBUTE_NAME = 'data-adt-ajax-select';
 	const OPTION_QUERY = 'q';
 
+	/** The options set on the server, signed - the client may send only OPTION_QUERY besides them. */
+	const OPTION_SIGNED = '_signed';
+
 	/** Stands in for the HTML id in a cached items URL, see getItemsUrl(). */
 	private const HTML_ID_PLACEHOLDER = 'adtAjaxSelectHtmlId';
 
@@ -40,6 +43,8 @@ abstract class AbstractEntity
 	/** @var AjaxSelect\Traits\AjaxServiceControlTrait|NULL */
 	protected $control = NULL;
 
+	private ?AjaxSelect\Services\OptionsSigner $optionsSigner = null;
+
 	/**
 	 * @param array $options
 	 * @return $this
@@ -51,18 +56,21 @@ abstract class AbstractEntity
 	}
 
 	/**
+	 * Options from the items request. Only the options signed when the select was rendered
+	 * are taken (see done()) and the search query; anything else the client sends is ignored.
+	 *
 	 * @param array $options
 	 * @return $this
+	 * @throws \Nette\Application\BadRequestException the signed options are missing or were changed
 	 */
 	public function parseOptions(array $options) {
-		array_walk_recursive($options, function (&$value) {
-			if ($value === 'true') {
-				$value = TRUE;
-			} else if ($value === 'false') {
-				$value = FALSE;
-			}
-		});
-		return $this->setOptions($options);
+		$signedOptions = $this->getOptionsSigner()->verify($this->getName(), $options[static::OPTION_SIGNED] ?? NULL);
+
+		if (isset($options[static::OPTION_QUERY]) && is_string($options[static::OPTION_QUERY])) {
+			$signedOptions[static::OPTION_QUERY] = $options[static::OPTION_QUERY];
+		}
+
+		return $this->setOptions($signedOptions);
 	}
 
 	/**
@@ -207,7 +215,9 @@ abstract class AbstractEntity
 						: [],
 					'queryParam' => static::OPTION_QUERY,
 					'entityName' => $this->getName(),
-					'entityOptions' => $this->getOptions(),
+					'entityOptions' => [
+						static::OPTION_SIGNED => $this->getOptionsSigner()->sign($this->getName(), $this->getOptions()),
+					],
 				];
 
 				if ($control instanceof AjaxSelect\Interfaces\IPromptControl) {
@@ -296,6 +306,20 @@ abstract class AbstractEntity
 	 */
 	public function getOptions() {
 		return $this->options;
+	}
+
+	/**
+	 * @internal
+	 * @return $this
+	 */
+	public function setOptionsSigner(AjaxSelect\Services\OptionsSigner $optionsSigner) {
+		$this->optionsSigner = $optionsSigner;
+		return $this;
+	}
+
+	private function getOptionsSigner(): AjaxSelect\Services\OptionsSigner {
+		return $this->optionsSigner
+			?? throw new \Nette\InvalidStateException('Create the entity via ' . AjaxSelect\Services\AjaxService::class . '::createEntity(), it sets the options signer.');
 	}
 
 }

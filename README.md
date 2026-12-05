@@ -226,6 +226,13 @@ $ajaxEntityPoolService->invokeDone();
 
 AjaxEntity name, its options and query URL are serialized to control's `data-ajax-select` HTML attribute.
 
+The options are serialized signed (`entityOptions[_signed]`, HMAC with a key random per session) and the items
+request (`parseOptions()`) takes only the signed options plus the search query (`q`) - a client cannot change
+an option the entity filters by. A request with the options missing or changed, signed in another session
+or for another entity ends with 403. The key is kept in the session, so rendering an ajax select starts
+the session (like the CSRF protection of a form). Create entities by `AjaxService::createEntity()`
+(`addAjaxSelect()` does it), it sets the signer.
+
 ### Implement DynamicSelect with QueryObject
 
 First, create new class (ie. `User`) that derives from `\ADT\BaseQuery\BaseQuery`.
